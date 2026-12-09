@@ -2,7 +2,7 @@
 Contributors: davet86, alkesh7
 Tags: environment, privacy, search engines, development, staging
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.0
 Stable tag: 1.1.0
 License: GPLv2 or later

@@ -5,7 +5,7 @@ A flexible WordPress plugin that automatically controls settings based on enviro
 - Plugin URI: https://github.com/neodavet/envcontrol
 - License: GPL v2 or later
 - Requires: WordPress 6.8+, PHP 7.0+
-- Tested up to: WordPress 7.1
+- Tested up to: WordPress 7.2
 
 ## 🎯 Overview
 
@@ -35,7 +35,7 @@ Envwise provides intelligent environment detection and serves as a framework for
 - **WordPress**: 6.9 or higher
 - **PHP**: 7.0 or higher
 - **Permissions**: Administrator privileges for configuration
-- **Tested up to**: WordPress 7.1
+- **Tested up to**: WordPress 7.2
 
 ## 🛠️ Installation
 
