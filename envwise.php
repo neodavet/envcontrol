@@ -4,7 +4,7 @@
  * Description: Control WordPress settings based on environment detection (production vs non-production). Includes search engine indexing control and provides a framework for implementing custom environment-based settings.
  * Author: David Tavares Cuevas
  * Author URI: https://neodavet.github.io/davetportfolio/
- * Version: 1.1.0
+ * Version: 1.2.0
  * Text Domain: envwise
  * Tags: environment, production, development, staging, settings, indexing, framework
  * Requires at least: 6.8
@@ -20,7 +20,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Define plugin constants.
-define( 'ENVWISE_VERSION', '1.1.0' );
+define( 'ENVWISE_VERSION', '1.2.0' );
 define( 'ENVWISE_OPTION', 'envwise_settings' );
 
 /**
@@ -388,35 +388,142 @@ add_filter(
 );
 
 /**
- * Display a notice in the admin area if we're not in production.
- * This notice self-dismisses when the environment becomes production.
+ * Check whether a real production URL has been saved.
+ *
+ * @return boolean False when the URL is empty or still the placeholder default.
  */
-add_action(
-	'admin_notices',
-	function () {
-		// Only show on plugin settings page and dashboard to avoid overwhelming users.
-		$current_screen = get_current_screen();
-		if ( ! $current_screen || ! in_array( $current_screen->id, array( 'dashboard', 'tools_page_envwise' ), true ) ) {
-			return;
-		}
+function envwise_has_production_url() {
+	$production_url = envwise_get_production_url();
 
-		if ( ! envwise_is_production_environment() ) {
-			$message = '<strong>' . __( 'Envwise Notice:', 'envwise' ) . '</strong> ';
+	return ! empty( $production_url ) && 'https://www.yoursite.com/' !== $production_url;
+}
 
-			if ( defined( 'WP_ENV' ) && WP_ENV !== 'production' ) {
-				/* translators: %s: The current WP_ENV value (e.g., development, staging) */
-				$message .= sprintf( __( 'WP_ENV is set to %s.', 'envwise' ), '<code>' . esc_html( WP_ENV ) . '</code>' );
-			} else {
-				$message .= __( 'Current URL does not match production URL.', 'envwise' );
-			}
+/**
+ * Identify the current environment configuration.
+ *
+ * A dismissed notice comes back when this value changes, for example after a
+ * database is cloned to another site or the production URL is edited.
+ *
+ * @return string Hash of the site URL, production URL and WP_ENV.
+ */
+function envwise_notice_key() {
+	$wp_env = defined( 'WP_ENV' ) ? WP_ENV : '';
 
-			$message .= ' ' . __( 'Search engine indexing is automatically disabled.', 'envwise' );
-			$message .= ' <a href="' . admin_url( 'tools.php?page=envwise' ) . '">' . __( 'Configure Envwise', 'envwise' ) . '</a>';
+	return md5( home_url( '/' ) . '|' . envwise_get_production_url() . '|' . $wp_env );
+}
 
-			echo '<div class="notice notice-info"><p>' . wp_kses_post( $message ) . '</p></div>';
-		}
+/**
+ * Check whether the current user has hidden the environment notice.
+ *
+ * @return boolean True if dismissed, or postponed and the time has not passed.
+ */
+function envwise_is_notice_hidden() {
+	$state = get_user_meta( get_current_user_id(), 'envwise_notice_state', true );
+
+	if ( ! is_array( $state ) || ! isset( $state['key'], $state['until'] ) || envwise_notice_key() !== $state['key'] ) {
+		return false;
 	}
-);
+
+	// An "until" of 0 means the notice was dismissed for good.
+	return 0 === (int) $state['until'] || time() < (int) $state['until'];
+}
+
+/**
+ * Build the URL that records the user's answer to the notice.
+ *
+ * @param string $choice Either "dismiss" or "later".
+ * @return string URL protected with a nonce.
+ */
+function envwise_notice_action_url( $choice ) {
+	return wp_nonce_url( admin_url( 'admin-post.php?action=envwise_notice&choice=' . $choice ), 'envwise_notice' );
+}
+
+/**
+ * Display a notice in the admin area if we're not in production.
+ * Users can dismiss it or ask to be reminded in 24 hours.
+ */
+function envwise_admin_notice() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	// Only show on plugin settings page and dashboard to avoid overwhelming users.
+	$current_screen = get_current_screen();
+	if ( ! $current_screen || ! in_array( $current_screen->id, array( 'dashboard', 'tools_page_envwise' ), true ) ) {
+		return;
+	}
+
+	if ( envwise_is_production_environment() || envwise_is_notice_hidden() ) {
+		return;
+	}
+
+	$has_wp_env      = defined( 'WP_ENV' );
+	$has_url         = envwise_has_production_url();
+	$needs_setup     = ! $has_wp_env && ! $has_url;
+	$production_url  = envwise_get_production_url();
+	$production_link = '<a href="' . esc_url( $production_url ) . '">' . esc_html( $production_url ) . '</a>';
+
+	if ( $needs_setup ) {
+		$message = esc_html__( 'Search engines are blocked until you set your production URL.', 'envwise' );
+	} elseif ( $has_wp_env ) {
+		$message = sprintf(
+			/* translators: %s: The current WP_ENV value (e.g., development, staging) */
+			esc_html__( 'This is a %s environment, so search engines are intentionally blocked here.', 'envwise' ),
+			'<code>' . esc_html( WP_ENV ) . '</code>'
+		);
+	} else {
+		$message = esc_html__( 'This is not your production site, so search engines are intentionally blocked here.', 'envwise' );
+	}
+
+	if ( $has_url ) {
+		/* translators: %s: Link to the production site */
+		$message .= ' ' . sprintf( esc_html__( 'Production site: %s', 'envwise' ), $production_link );
+	}
+
+	?>
+	<div class="notice notice-info">
+		<p><strong><?php esc_html_e( 'Envwise:', 'envwise' ); ?></strong> <?php echo wp_kses_post( $message ); ?></p>
+		<p>
+			<?php if ( $needs_setup ) : ?>
+				<a class="button button-primary" href="<?php echo esc_url( admin_url( 'tools.php?page=envwise#envwise_production_url' ) ); ?>"><?php esc_html_e( 'Take Action', 'envwise' ); ?></a>
+			<?php else : ?>
+				<a class="button button-primary" href="<?php echo esc_url( envwise_notice_action_url( 'dismiss' ) ); ?>"><?php esc_html_e( 'Got it', 'envwise' ); ?></a>
+			<?php endif; ?>
+			<a class="button" href="<?php echo esc_url( envwise_notice_action_url( 'later' ) ); ?>"><?php esc_html_e( 'Remind me later', 'envwise' ); ?></a>
+		</p>
+	</div>
+	<?php
+}
+add_action( 'admin_notices', 'envwise_admin_notice' );
+
+/**
+ * Save the user's answer to the environment notice and go back.
+ */
+function envwise_handle_notice_action() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You are not allowed to do this.', 'envwise' ), '', array( 'response' => 403 ) );
+	}
+
+	check_admin_referer( 'envwise_notice' );
+
+	$choice = isset( $_GET['choice'] ) ? sanitize_key( wp_unslash( $_GET['choice'] ) ) : '';
+
+	if ( in_array( $choice, array( 'dismiss', 'later' ), true ) ) {
+		update_user_meta(
+			get_current_user_id(),
+			'envwise_notice_state',
+			array(
+				'key'   => envwise_notice_key(),
+				'until' => 'later' === $choice ? time() + DAY_IN_SECONDS : 0,
+			)
+		);
+	}
+
+	$referer = wp_get_referer();
+	wp_safe_redirect( $referer ? $referer : admin_url() );
+	exit;
+}
+add_action( 'admin_post_envwise_notice', 'envwise_handle_notice_action' );
 
 
 /**

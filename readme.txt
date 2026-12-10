@@ -4,7 +4,7 @@ Tags: environment, privacy, search engines, development, staging
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.0
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,7 +29,7 @@ This plugin prevents accidental search engine indexing of development, staging, 
 * **Status Dashboard**: Real-time environment status display under Tools menu
 * **Visual Indicators**: Clear production/non-production status with color-coded indicators
 * **Settings Integration**: Direct settings link from the plugins page
-* **Admin Notices**: Warning notifications when running on non-production environments
+* **Admin Notices**: Informative notice on non-production environments that shows the production URL and can be dismissed or postponed for 24 hours
 
 = Safety Features =
 
@@ -66,6 +66,10 @@ The plugin recognizes 'production' as the production environment. Any other valu
 
 Currently, the plugin is designed for single-site installations. Multisite support is planned for future releases.
 
+= Can I hide the non-production notice? =
+
+Yes. "Got it" hides it for your user until the site URL, the production URL or WP_ENV changes. "Remind me later" hides it for 24 hours. If no production URL has been configured yet, the notice offers "Take Action" to open the settings instead of "Got it".
+
 = What happens when I deactivate the plugin? =
 
 By default the plugin restores search engine indexing when deactivated. If you turn off "Plugin Disabled Behavior" in the plugin configuration, the indexing setting for the current environment is saved instead (non-production sites stay discouraged).
@@ -78,6 +82,12 @@ By default the plugin restores search engine indexing when deactivated. If you t
 4. Admin notice for non-production environments
 
 == Changelog ==
+
+= 1.2.0 =
+* The non-production notice can now be dismissed ("Got it") or postponed for 24 hours ("Remind me later").
+* Reworded the notice to make clear that blocking search engines is intentional, and added a link to the production site.
+* Added a "Take Action" button to the notice when no production URL is configured.
+* The notice is now shown only to users who can manage options.
 
 = 1.1.0 =
 * Renamed the plugin to Envwise Environment-Based Control (slug and text domain: envwise).
@@ -131,6 +141,9 @@ If WP_ENV is not defined, the plugin compares:
 * Configured production URL (from plugin settings)
 
 == Upgrade Notice ==
+
+= 1.2.0 =
+The non-production notice is clearer and can now be dismissed or postponed for 24 hours.
 
 = 1.1.0 =
 The plugin is now Envwise Environment-Based Control. Custom code calling env_control_* functions must be updated to envwise_*.

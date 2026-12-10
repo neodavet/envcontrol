@@ -28,21 +28,21 @@ Envwise provides intelligent environment detection and serves as a framework for
 - **Status Dashboard**: Clear environment status under Tools menu
 - **Visual Indicators**: Color-coded production/non-production status
 - **Configuration Panel**: Easy setup and management
-- **Admin Notices**: Helpful notifications for non-production environments
+- **Admin Notices**: Informative notice on non-production environments that shows the production URL and can be dismissed or postponed for 24 hours
 
 ## 📋 Requirements
 
-- **WordPress**: 6.9 or higher
+- **WordPress**: 6.8 or higher
 - **PHP**: 7.0 or higher
 - **Permissions**: Administrator privileges for configuration
 - **Tested up to**: WordPress 7.2
 
 ## 🛠️ Installation
 
-### From WordPress.org (Coming Soon)
+### From WordPress.org
 1. Go to your WordPress admin dashboard
 2. Navigate to **Plugins > Add New**
-3. Search for "Envwise"
+3. Search for "Envwise" ([plugin page](https://wordpress.org/plugins/envwise/))
 4. Install and activate the plugin
 
 ### Manual Installation
@@ -89,6 +89,12 @@ Is WP_ENV defined?
     ├── Yes: Production Mode ✅
     └── No: Non-Production Mode ⚠️
 ```
+
+### Non-Production Notice
+Administrators see a notice on the Dashboard and under **Tools > Envwise**:
+- **Got it**: hides it until the site URL, the production URL or `WP_ENV` changes
+- **Remind me later**: hides it for 24 hours
+- **Take Action**: shown instead of "Got it" when no production URL is configured
 
 ### Built-in Search Engine Control
 - **Production**: Search engines allowed to index
@@ -217,7 +223,7 @@ This program is free software; you can redistribute it and/or modify it under th
 
 - **Documentation**: This README and inline code documentation
 - **Issues**: GitHub Issues (coming soon)
-- **WordPress.org Support**: Available after plugin publication
+- **WordPress.org Support**: [Support forum](https://wordpress.org/support/plugin/envwise/)
 
 ---
 
